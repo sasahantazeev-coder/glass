@@ -1,4 +1,4 @@
-name: Build APK
+name: Создать APK
 
 on:
   push:
@@ -12,14 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Unzip newest project
-        run: |
-          NEWEST=$(for f in *.zip; do echo "$(git log -1 --format=%ct -- "$f")|$f"; done | sort -n | tail -1 | cut -d'|' -f2)
-          echo "Using $NEWEST"
-          unzip -q -o "$NEWEST" -d proj
+      - name: Распаковать проект
+        run: unzip -o project.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -27,15 +22,11 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: cd proj && gradle assembleDebug --no-daemon
+      - name: Построить APK
+        run: gradle assembleDebug --no-daemon
 
-      - name: Publish APK
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Сборка ${{ github.run_number }}
-          files: proj/app/build/outputs/apk/debug/app-debug.apk
+          name: voideca-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
