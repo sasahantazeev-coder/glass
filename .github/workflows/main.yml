@@ -13,8 +13,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Распаковать проект
-        run: unzip -o project.zip
+      - name: Распаковать последнюю версию
+        run: |
+          ZIP=$(ls voiDeca-v*.zip 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Нет архива voiDeca-vX.Y.zip в репозитории"
+            exit 1
+          fi
+          echo "Собираю из $ZIP"
+          unzip -o "$ZIP"
 
       - uses: actions/setup-java@v4
         with:
@@ -30,3 +37,11 @@ jobs:
         with:
           name: voideca-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Опубликовать релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Сборка ${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
