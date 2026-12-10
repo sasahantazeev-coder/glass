@@ -1,1 +1,59 @@
+name: Build voiDeca
 
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Выбрать самую новую версию
+        run: |
+          ZIP=$(ls voiDeca-v*.zip | sort -V | tail -n1)
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          echo "VER=${ZIP%.zip}" >> "$GITHUB_ENV"
+          echo "Беру архив: $ZIP"
+
+      - name: Удалить старую распаковку
+        run: rm -rf app build.gradle settings.gradle gradle.properties
+
+      - name: Распаковать архив
+        run: |
+          unzip -q "$ZIP"
+          echo "Версия в коде:"
+          grep -o 'versionName "[^"]*"' app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+          gradle-version: '8.7'
+
+      - name: Собрать подписанный APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: voideca
+          KEY_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          gradle clean assembleRelease --no-daemon --no-build-cache
+
+      - name: Переименовать APK
+        run: cp app/build/outputs/apk/release/app-release.apk "$VER.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.VER }}
+          path: ${{ env.VER }}.apk
