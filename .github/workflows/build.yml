@@ -39,16 +39,8 @@ jobs:
           cache-disabled: true
           gradle-version: '8.7'
 
-      - name: Собрать подписанный APK
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          KEY_ALIAS: voideca
-          KEY_PASS: ${{ secrets.KEYSTORE_PASS }}
-        run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-          gradle clean assembleRelease --no-daemon --no-build-cache
+      - name: Собрать APK (без своего ключа)
+        run: gradle clean assembleRelease --no-daemon --no-build-cache
 
       - name: Переименовать APK
         run: cp app/build/outputs/apk/release/app-release.apk "$VER.apk"
