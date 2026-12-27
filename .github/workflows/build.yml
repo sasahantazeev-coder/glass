@@ -1,4 +1,4 @@
-name: Build voiDeca
+name: Build vDca
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
 
       - name: Выбрать самую новую версию
         run: |
-          ZIP=$(ls voiDeca-v*.zip | sort -V | tail -n1)
+          ZIP=$(ls vDca-v*.zip | sort -V | tail -n1)
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           echo "VER=${ZIP%.zip}" >> "$GITHUB_ENV"
           echo "Беру архив: $ZIP"
@@ -26,7 +26,7 @@ jobs:
         run: |
           unzip -q "$ZIP"
           echo "Версия в коде:"
-          grep -o 'versionName "[^"]*"' app/build.gradle
+          grep -o 'versionName[ =]*"[^"]*"' app/build.gradle* || true
 
       - uses: actions/setup-java@v4
         with:
@@ -42,7 +42,7 @@ jobs:
         run: gradle clean assembleRelease --no-daemon --no-build-cache
 
       - name: Переименовать APK
-        run: cp app/build/outputs/apk/release/app-release.apk "$VER.apk"
+        run: cp "$(find app/build/outputs/apk/release -name '*.apk' | head -n1)" "$VER.apk"
 
       - uses: actions/upload-artifact@v4
         with:
